@@ -33,9 +33,9 @@ UVWXZ
 
 - If the next letter equals the first, insert X and consume only the first letter. The repeated letter starts the next pair.
 - If the last letter is alone, add X.
-- If the first letter itself is X, use Q as the filler, so a pair never becomes XX.
+- Use X as the filler even after X, matching the faculty algorithm. This can produce XX pairs.
 - Example: `BALLOON -> BA LX LO ON -> BALXLOON`.
-- Example: `XX -> XQ XQ`. A one-letter `X` becomes `XQ`.
+- Example: `XX -> XX XX`. A one-letter `X` becomes `XX`.
 
 ### Encrypting each pair
 

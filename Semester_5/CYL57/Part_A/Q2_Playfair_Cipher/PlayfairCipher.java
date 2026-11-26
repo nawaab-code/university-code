@@ -17,7 +17,7 @@ public class PlayfairCipher {
         String result = "";
         for (int i = 0; i < text.length();) {
             char a = text.charAt(i++);
-            char filler = a == 'X' ? 'Q' : 'X';
+            char filler = 'X';
             char b = i == text.length() || text.charAt(i) == a ? filler : text.charAt(i++);
             result += "" + a + b;
         }

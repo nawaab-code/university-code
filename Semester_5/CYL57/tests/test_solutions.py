@@ -1,17 +1,16 @@
 """Run from CYL57: python -m unittest discover -s tests -v.
 
-No external hosts, live packet sending, firewall changes, or browser automation.
-Java tools, OpenSSL, and Scapy must be installed; missing dependencies fail clearly.
+Requires Java tools. Install requirements.txt to include Scapy packet checks.
+Network sends are mocked; no lab traffic or firewall changes are made.
 """
 import base64
-import http.server
+import importlib.util
+import socket
 from pathlib import Path
-import ssl
 import subprocess
-import sys
 import tempfile
-import threading
 import unittest
+from unittest.mock import MagicMock, call, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,7 +66,7 @@ class JavaSolutions(unittest.TestCase):
         self.assertIn('Encrypted: BMODZBXDNABEKUDMUIXMMOUVIF', output)
 
     def test_playfair_repeated_letters(self):
-        for text, pairs in [('BALLOON', 'BALXLOON'), ('XX', 'XQXQ'), ('X', 'XQ'),
+        for text, pairs in [('BALLOON', 'BALXLOON'), ('XX', 'XXXX'), ('X', 'XX'),
                             ('Jig!', 'IXIG'), ('123!', '')]:
             with self.subTest(text=text):
                 output = self.execute('PlayfairCipher', f'MONARCHY\n{text}\n')
@@ -82,7 +81,7 @@ class JavaSolutions(unittest.TestCase):
         for name in ['DESCipher', 'AESCipher']:
             for message in ['', 'Hello crypto', 'नमस्ते café 🔐', 'a' * 257]:
                 with self.subTest(name=name, message=message):
-                    output = self.execute(name, message + '\n')
+                    output = self.execute(name, message + '\npassword\n')
                     self.assertIn('Decrypted: ' + message + '\n', output)
                     encrypted = output.split('Encrypted: ', 1)[1].splitlines()[0]
                     data = base64.b64decode(encrypted, validate=True)
@@ -91,130 +90,107 @@ class JavaSolutions(unittest.TestCase):
                         self.assertEqual(len(iv), 8)
                         self.assertEqual(len(data) % 8, 0)
                     else:
-                        self.assertEqual(len(iv), 12)
-                        self.assertEqual(len(data), len(message.encode()) + 16)
+                        self.assertEqual(len(iv), 16)
+                        self.assertEqual(len(data), (len(message.encode()) // 16 + 1) * 16)
+                        salt = output.split('Salt: ', 1)[1].splitlines()[0]
+                        self.assertEqual(len(base64.b64decode(salt, validate=True)), 16)
 
     def test_crypto_randomness(self):
         for name in ['DESCipher', 'AESCipher', 'RSACipher']:
             with self.subTest(name=name):
-                a = self.execute(name, 'same message\n').split('Encrypted: ')[1].splitlines()[0]
-                b = self.execute(name, 'same message\n').split('Encrypted: ')[1].splitlines()[0]
+                label = 'Encrypted (HEX): ' if name == 'RSACipher' else 'Encrypted: '
+                a = self.execute(name, 'same message\npassword\n').split(label)[1].splitlines()[0]
+                b = self.execute(name, 'same message\npassword\n').split(label)[1].splitlines()[0]
                 self.assertNotEqual(a, b)
 
     def test_rsa_roundtrip_and_boundary(self):
-        for message in ['', 'Hello RSA', 'é' * 95]:
+        for message in ['', 'Hello, RSA Encryption!', 'a' * 245, 'é' * 122]:
             with self.subTest(message=message):
                 output = self.execute('RSACipher', message + '\n')
                 self.assertIn('Decrypted: ' + message + '\n', output)
-                encrypted = output.split('Encrypted: ', 1)[1].splitlines()[0]
-                self.assertEqual(len(base64.b64decode(encrypted, validate=True)), 256)
+                encrypted = output.split('Encrypted (HEX): ', 1)[1].splitlines()[0]
+                self.assertEqual(len(encrypted), 512)
+                self.assertEqual(len(bytes.fromhex(encrypted)), 256)
+                self.assertIn('Public key: ', output)
+                self.assertIn('Private key: ', output)
 
     def test_rsa_rejects_oversized_utf8(self):
-        for message in ['a' * 191, 'é' * 96]:
+        for message in ['a' * 246, 'é' * 123]:
             self.assertIn('Message too long', self.execute('RSACipher', message + '\n'))
 
 
-class PacketSolutions(unittest.TestCase):
-    def test_three_constructed_probes(self):
-        from scapy.all import ICMP, IP, TCP, UDP, Raw, rdpcap
-        with tempfile.TemporaryDirectory() as directory:
-            result = run([sys.executable, str(ROOT / 'Part_B/Q4_Packet_Crafting/packets.py')], cwd=directory)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            packets = rdpcap(str(Path(directory) / 'probes.pcap'))
-            self.assertEqual(len(packets), 3)
-            self.assertTrue(all(p[IP].dst == '10.57.1.2' for p in packets))
-            self.assertEqual(packets[0][TCP].dport, 8080)
-            self.assertEqual(str(packets[0][TCP].flags), 'S')
-            self.assertEqual(packets[1][UDP].dport, 9999)
-            self.assertEqual(bytes(packets[1][Raw]), b'CYL57')
-            self.assertEqual(packets[2][ICMP].type, 8)
+class LabFiles(unittest.TestCase):
+    def test_every_question_has_a_readme(self):
+        for part in ('Part_A', 'Part_B'):
+            folders = sorted((ROOT / part).glob('Q*'))
+            self.assertEqual(len(folders), 5)
+            for folder in folders:
+                with self.subTest(folder=folder.name):
+                    text = (folder / 'README.md').read_text()
+                    self.assertIn('## 1. Question', text)
+                    self.assertIn('## 2. Brief explanation', text)
+                    if part == 'Part_A':
+                        self.assertIn('## 3. Extensive explanation', text)
+                        self.assertIn('## 4. How to operate/run the files', text)
+                        self.assertTrue(any(folder.glob('*.java')))
+                    else:
+                        self.assertIn('## 4. Procedure', text)
 
-    def test_public_probe_target_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            result = run([sys.executable, str(ROOT / 'Part_B/Q4_Packet_Crafting/packets.py'), '8.8.8.8'], cwd=directory)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn('private IPv4', result.stderr)
-            self.assertFalse((Path(directory) / 'probes.pcap').exists())
-
-    def test_arp_conflicting_claim_and_restoration(self):
-        from scapy.all import ARP, Ether, rdpcap
-        with tempfile.TemporaryDirectory() as directory:
-            result = run([sys.executable, str(ROOT / 'Part_B/Q5_ARP_Spoofing/arp_demo.py')], cwd=directory)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            packets = rdpcap(str(Path(directory) / 'arp-demo.pcap'))
-            self.assertEqual(len(packets), 5)
-            self.assertTrue(all(p[ARP].op == 2 for p in packets))
-            self.assertEqual(packets[0][ARP].psrc, packets[1][ARP].psrc)
-            self.assertEqual(packets[0][ARP].hwsrc, '02:00:00:57:00:01')
-            self.assertEqual(packets[1][ARP].hwsrc, '02:00:00:57:00:03')
-            self.assertEqual(packets[1][Ether].dst, '02:00:00:57:00:02')
-            self.assertEqual(packets[2][ARP].psrc, '10.57.0.2')
-            self.assertEqual(packets[3][ARP].hwsrc, packets[0][ARP].hwsrc)
-            self.assertEqual(packets[4][ARP].hwsrc, '02:00:00:57:00:02')
+def load_script(relative):
+    path = ROOT / relative
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-class TLSClient(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.folder = Path(cls.temp.name)
-        cls.cert, cls.key = cls.folder / 'server.crt', cls.folder / 'server.key'
-        result = run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
-                      '-keyout', str(cls.key), '-out', str(cls.cert), '-days', '1',
-                      '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost'])
-        if result.returncode:
-            raise AssertionError(result.stderr)
-        class Handler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(b'CYL57 local HTTPS test')
-            def log_message(self, *args):
-                pass
-        cls.server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.load_cert_chain(cls.cert, cls.key)
-        cls.server.socket = context.wrap_socket(cls.server.socket, server_side=True)
-        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
-        cls.thread.start()
-        cls.addClassCleanup(cls.server.server_close)
-        cls.addClassCleanup(cls.thread.join, 5)
-        cls.addClassCleanup(cls.server.shutdown)
+class NetworkScripts(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec('scapy'), 'Install requirements.txt for Scapy checks')
+    def test_probe_fields_without_sending(self):
+        from scapy.all import ICMP, IP, TCP, UDP, Raw
+        module = load_script('Part_B/Q2_Packet_Crafting/packet_lab.py')
+        with patch.object(module, 'send') as send, patch.object(module.time, 'sleep'):
+            module.main('192.168.56.20')
+        packets = [args.args[0] for args in send.call_args_list]
+        self.assertEqual(len(packets), 7)
+        self.assertTrue(all(p[IP].dst == '192.168.56.20' for p in packets))
+        self.assertEqual(packets[0][ICMP].type, 8)
+        self.assertEqual([(p[TCP].dport, str(p[TCP].flags)) for p in packets if TCP in p],
+                         [(80, 'S'), (22, 'S'), (22, ''), (22, 'F'), (80, 'PA')])
+        self.assertEqual(packets[5][UDP].dport, 53)
+        self.assertEqual(packets[5][Raw].load, b'TestUDP')
+        self.assertEqual(packets[6][Raw].load, b'HelloFromScapy')
 
-    def client(self, *extra):
-        return run([sys.executable, str(ROOT / 'Part_B/Q1_TLS_Handshake/tls_client.py'),
-                    'localhost', '--port', str(self.server.server_port), *extra], cwd=self.folder)
+    def test_five_broadcast_messages_and_socket_cleanup(self):
+        module = load_script('Part_B/Q5_UDP_Broadcast/broadcast_sender.py')
+        sock = MagicMock()
+        with patch.object(module.socket, 'socket') as factory, patch.object(module.time, 'sleep'):
+            factory.return_value.__enter__.return_value = sock
+            module.main()
+        factory.assert_called_once_with(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt.assert_called_once_with(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        self.assertEqual(sock.sendto.call_args_list, [
+            call(f'DEVICE_DISCOVERY_{i}'.encode(), ('255.255.255.255', 4000))
+            for i in range(5)
+        ])
+        factory.return_value.__exit__.assert_called_once()
 
-    def test_trusted_local_tls_request_and_key_logging(self):
-        result = self.client('--cafile', str(self.cert))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Version: TLS', result.stdout)
-        self.assertIn('Status: HTTP/1.0 200 OK', result.stdout)
-        keys = (self.folder / 'session.keys').read_text()
-        self.assertTrue('TRAFFIC_SECRET' in keys or 'CLIENT_RANDOM' in keys)
-
-    def test_untrusted_certificate_rejected(self):
-        result = self.client()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('CERTIFICATE_VERIFY_FAILED', result.stderr)
-
-
-class FilesAndScripts(unittest.TestCase):
-    def test_every_question_has_readme_and_source(self):
-        folders = sorted((ROOT / 'Part_A').glob('Q*')) + sorted((ROOT / 'Part_B').glob('Q*'))
-        self.assertEqual(len(folders), 10)
-        for folder in folders:
-            with self.subTest(folder=folder.name):
-                text = (folder / 'README.md').read_text()
-                for heading in ['## 1. Question', '## 2. Brief explanation',
-                                '## 3. Extensive explanation', '## 4. How to operate/run the files']:
-                    self.assertIn(heading, text)
-                self.assertTrue(any(p.suffix in ['.java', '.py'] for p in folder.iterdir()))
-
-    def test_python_syntax(self):
-        for script in (ROOT / 'Part_B').rglob('*.py'):
-            compile(script.read_text(), str(script), 'exec')
+    def test_listener_prints_each_message_and_handles_ctrl_c(self):
+        module = load_script('Part_B/Q5_UDP_Broadcast/broadcast_listener.py')
+        sock = MagicMock()
+        sock.recvfrom.side_effect = [
+            (b'DEVICE_DISCOVERY_0', ('192.168.56.10', 54321)),
+            (b'DEVICE_DISCOVERY_1', ('192.168.56.10', 54321)),
+            KeyboardInterrupt,
+        ]
+        with patch.object(module.socket, 'socket') as factory, patch('builtins.print') as output:
+            factory.return_value.__enter__.return_value = sock
+            module.main()
+        sock.bind.assert_called_once_with(('', 4000))
+        output.assert_any_call("Broadcast from ('192.168.56.10', 54321): DEVICE_DISCOVERY_0")
+        output.assert_any_call("Broadcast from ('192.168.56.10', 54321): DEVICE_DISCOVERY_1")
+        output.assert_any_call('Listener stopped manually.')
+        factory.return_value.__exit__.assert_called_once()
 
 
 if __name__ == '__main__':
