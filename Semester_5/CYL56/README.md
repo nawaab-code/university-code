@@ -22,3 +22,28 @@ Each question has its own folder, a `README.md` with the question, a brief expla
 4. [Intrusion detection](Part_B/Q4_Intrusion_Detection/README.md)
 5. [Static code scanner](Part_B/Q5_Static_Code_Scanner/README.md)
 6. [Network risk scoring](Part_B/Q6_Network_Risk_Scoring/README.md)
+
+## Faculty reference alignment
+
+The supplied Google Drive folder `CYL56 - Defensive Lab/Faculty Answers` is the reference for Part A Q1-Q6 and Part B Q1-Q5. Implementations include the listed Part A extensions while keeping the syllabus age range 1-120. Part B Q6 retains the syllabus-based implementation because no faculty answer was supplied for it.
+
+| Reference | Questions |
+| --- | --- |
+| Part A-1-Defensive programming.pdf | A1 |
+| Part A 2.pdf | A2 |
+| Part A-3.pdf | A3 |
+| Program 4.pdf | A4 |
+| Program 5 and 6-Part A.pdf | A5, A6 |
+| Part B-Program1.pdf | B1 |
+| Part B-2.docx | B2 (also repeats B3) |
+| Part B-3.pdf | B3 |
+| part B-4.pdf | B4 |
+| Part B-Program 5.pdf | B5 |
+
+Part B Q2 reproduces the supplied teaching inventory and database. Its CVE ranges are fixtures, not an up-to-date vulnerability feed. Part B Q5 reports the LOW input() finding present in the faculty rules but omitted from their expected-output listing.
+
+Run regression checks from the repository root:
+
+```sh
+python3 -m unittest discover -s Semester_5/CYL56/tests -v
+```

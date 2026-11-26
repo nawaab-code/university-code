@@ -4,10 +4,12 @@
 #include <stdexcept>
 
 namespace fs = std::filesystem;
-const fs::path root = "safe_data";
+const fs::path root = "/tmp/secure";
 
 fs::path safe_path(const fs::path& name) {
     if (name.empty() || name.is_absolute()) throw std::invalid_argument("absolute/empty path");
+    if (name.string().find('~') != std::string::npos || name.extension() != ".txt")
+        throw std::invalid_argument("only .txt files without ~ are allowed");
     fs::path path = root;
     for (const auto& part : name) {
         if (part == ".." || part == ".") throw std::invalid_argument("path traversal");
@@ -28,7 +30,8 @@ int main() {
     std::string line;
     std::getline(file, line);
     std::cout << "Read: " << line << '\n';
-    for (const auto& attack : {fs::path("../secret.txt"), fs::path("/etc/passwd")}) {
+    for (const auto& attack : {fs::path("../secret.txt"), fs::path("/etc/passwd"),
+                               fs::path("~note.txt"), fs::path("note.py")}) {
         try { std::ifstream blocked(safe_path(attack)); }
         catch (const std::invalid_argument& error) {
             std::cout << "Rejected " << attack << ": " << error.what() << '\n';

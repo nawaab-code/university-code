@@ -6,42 +6,21 @@ Implement a Python program that creates a sample configuration file containing c
 
 ## Brief Explanation
 
-The program builds a deliberately insecure sample configuration, checks its values and file permissions, and prints issues in severity order with a fix for each.
+Creates and audits a temporary sample config, or audits a supplied file, with severity labels and fixes.
 
 ## Extensive Explanation
 
-### Remember the flow
-
-**Read settings → apply security checks → sort findings → print fixes.** The same `audit` function can inspect the built-in sample or a path supplied by the user.
-
-### Walkthrough
-
-1. The parser reads a simple `key=value` file. It splits at the first `=`, trims surrounding spaces, makes the key lowercase, and remembers the line number.
-2. A nonempty `password`, `db_password`, or `api_key` is treated as a plaintext secret and marked CRITICAL. The remediation is to move secrets into a protected secret manager.
-3. `debug=true` is flagged because debug output can expose internal information. `ssl_enabled=false` is flagged because it disables transport encryption.
-4. `stat.S_IMODE` extracts permission bits. `mode & 0o077` detects *any* group or other access. A secret config should generally be owner-only, such as `0600`.
-5. `sorted` uses `PRIORITY` so CRITICAL findings appear before HIGH findings.
-
-### Sample findings
-
-| Setting or mode | Severity | Suggested fix |
-| --- | --- | --- |
-| `password=EXAMPLE_NOT_REAL` | CRITICAL | Use a secret manager |
-| `debug=true` | HIGH | Disable debug mode |
-| `ssl_enabled=false` | HIGH | Enable TLS |
-| `0666` file mode | HIGH | Set mode to `0600` |
-
-### Limits and viva points
-
-- The sample value is fake. It is created inside a private temporary directory and deleted automatically.
-- This simple parser understands flat `key=value` lines. It does not parse YAML, JSON, comments, or nested settings.
-- The priority number is an ordering aid: lower numbers mean higher urgency.
+- The sample uses mode 0644 with a fake password, debug=true, and ssl_enabled=false.
+- Plaintext credentials and world-writable permissions are CRITICAL; world-readable permissions and disabled SSL are HIGH; debug mode is MEDIUM.
+- Other group/other access is also flagged HIGH. Findings are sorted by severity and do not print secret values.
+- The flat key=value parser splits only at the first equals sign. The temporary sample is removed automatically.
 
 ## How to Operate/Run the Files
 
+From this question folder:
+
 ```sh
 python3 main.py
-python3 main.py /path/to/config.conf
 ```
 
-The first command creates and audits the sample. The second audits your own flat configuration file. The program uses only Python's standard library.
+Default sample: four findings ordered CRITICAL, HIGH, HIGH, MEDIUM. For another file: `python3 main.py /path/to/config.conf`.

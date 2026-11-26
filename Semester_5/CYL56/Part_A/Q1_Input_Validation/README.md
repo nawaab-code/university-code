@@ -6,36 +6,14 @@ Implement a C++ program to validate user inputs using regular expressions. Valid
 
 ## Brief Explanation
 
-The program checks email shape with a regular expression and checks that an age is a whole number from 1 through 120. User input produces YES or NO for each field.
+Validates interactive email and age input; prints YES/NO for each.
 
 ## Extensive Explanation
 
-### Remember the flow
-
-**Match → convert → range-check.** The email needs only a full regex match. The age must match digits before it is converted, then it must fall within the allowed range.
-
-### Walkthrough
-
-1. `email_ok` calls `std::regex_match`, which checks the *whole* input. The expression allows common characters before `@`, a domain, a dot, and a final alphabetic suffix of at least two letters.
-2. `age_ok` first matches one to three digits. `std::stoi` therefore receives only short numeric text; it cannot be given `abc`, a sign, or a very long number.
-3. The age is accepted only if `1 <= n <= 120`. Because of this separate range test, `0` and `121` are rejected even though they contain only digits.
-4. The prompts read your email and age, then display YES or NO for each field.
-
-### Worked examples
-
-| Input | Check | Result | Reason |
-| --- | --- | --- | --- |
-| `alice@example.com` | Email | YES | Fits the classroom email pattern |
-| `bad@@example.com` | Email | NO | Contains two `@` signs |
-| `25` | Age | YES | Numeric and within range |
-| `0` | Age | NO | Below the minimum |
-| `abc` | Age | NO | Not numeric |
-
-### Limits and viva points
-
-- A regular expression checks syntax, not whether a mailbox exists. This short pattern is intentionally not a complete email standard parser.
-- `regex_match` differs from `regex_search`: it requires the whole string to match. That is why extra text cannot be silently accepted.
-- The age regex limits input length before conversion, avoiding an exception from trying to convert an enormous number.
+- The email regex rejects consecutive dots and leading/trailing dots in the local part.
+- Domain labels cannot start or end with a hyphen. The domain needs a dot and an alphabetic suffix of at least two letters.
+- Age must contain one to three digits and be from 1 to 120. Input is checked before conversion.
+- This is a classroom syntax check, not a complete email standard parser or mailbox lookup.
 
 ## How to Operate/Run the Files
 
@@ -46,4 +24,4 @@ g++ -std=c++17 -Wall -Wextra -pedantic main.cpp -o main
 ./main
 ```
 
-Enter `alice@example.com` and `25` at the prompts. Then run it again with `bad@@example.com` and `121` to test invalid inputs.
+Enter `user@example.com` and `25`: both YES. Run again with `user..name@example.com` and `121`: both NO.

@@ -6,42 +6,22 @@ Implement a C++ program that implements safe addition and multiplication operati
 
 ## Brief Explanation
 
-`safe_add` and `safe_multiply` check whether a signed `int` result would exceed its limits, then either calculate it or throw `std::overflow_error`.
+A menu accepts two integers and performs checked addition, subtraction, multiplication, or division.
 
 ## Extensive Explanation
 
-### Remember the flow
-
-**Check bounds first; calculate second.** An overflowed signed calculation cannot be repaired by inspecting its result afterward.
-
-### Addition, step by step
-
-1. If `b` is positive, adding it can exceed `INT_MAX`. The test is `a > INT_MAX - b`.
-2. If `b` is negative, adding it can go below `INT_MIN`. The test is `a < INT_MIN - b`.
-3. Only if neither condition holds does the function return `a + b`.
-
-### Multiplication, step by step
-
-Multiplication has four sign combinations. The function checks an appropriate limit by division before doing `a * b`. Division is used because computing the product to test it could already overflow. The `a < 0, b < 0` branch also catches the special `INT_MIN * -1` case.
-
-| Calculation | Outcome |
-| --- | --- |
-| `20 + 22` | `42` |
-| `INT_MAX + 1` | Exception |
-| `6 * 7` | `42` |
-| `INT_MIN * -1` | Exception |
-
-### Limits and viva points
-
-- `std::numeric_limits<int>::max()` and `min()` use the platform's actual `int` bounds.
-- Signed overflow is undefined behavior in C++; “calculate, then compare” is not safe.
-- The checks are kept explicit rather than hidden in a compiler-specific intrinsic so the logic is visible during a viva.
+- Choose 1 Add, 2 Subtract, 3 Multiply, 4 Divide, or 0 Exit.
+- Addition/subtraction compare operands against int bounds before calculating. Multiplication uses sign-specific division checks.
+- Division rejects zero and INT_MIN / -1. Subtraction avoids negating INT_MIN.
+- Arithmetic exceptions print a rejection and return to the menu; malformed or out-of-range integer input ends the program with an error.
 
 ## How to Operate/Run the Files
+
+From this question folder:
 
 ```sh
 g++ -std=c++17 -Wall -Wextra -pedantic main.cpp -o main
 ./main
 ```
 
-The program prints safe answers and catches the deliberate overflow examples.
+Try `1`, `10 20` (30), then `3`, `5 6` (30). On a 32-bit int platform try `1`, `2147483647 1` (overflow), and `4`, `5 0` (division by zero). Enter `0` to exit.

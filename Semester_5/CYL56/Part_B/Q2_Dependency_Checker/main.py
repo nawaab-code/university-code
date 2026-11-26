@@ -16,6 +16,9 @@ def affected(installed, rule):
         if condition.startswith(">="):
             if installed < version(condition[2:]):
                 return False
+        elif condition.startswith("<="):
+            if installed > version(condition[2:]):
+                return False
         elif condition.startswith("<"):
             if installed >= version(condition[1:]):
                 return False
@@ -26,6 +29,8 @@ def affected(installed, rule):
 
 inventory = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "installed_packages.json"
 packages = json.loads(inventory.read_text())
+print("=== Dependency Vulnerability Checker ===")
+print(f"Scanning {len(packages)} packages...")
 database = json.loads((HERE / "vulnerabilities.json").read_text())
 findings, no_match = [], []
 for name, installed in packages.items():
@@ -36,7 +41,10 @@ for name, installed in packages.items():
     else:
         no_match.append(f"{name} {installed}")
 
+print(f"VULNERABLE ({len(findings)} found):")
 for severity, name, installed, item in sorted(findings, key=lambda row: PRIORITY[row[0]]):
     print(f"[{severity}] {name} {installed}: {item['cve']} — {item['details']}")
-    print(f"  {item['url']}")
-print("No match in this local database:", ", ".join(sorted(no_match)) or "none")
+print(f"SAFE ({len(no_match)} packages; no match in this teaching database):")
+for package in no_match:
+    print(f"  [OK] {package}")
+print(f"Summary: {len(findings)} vulnerable, {len(no_match)} safe")

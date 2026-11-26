@@ -6,40 +6,22 @@ Write a Python program that analyses network log entries and raises alerts for b
 
 ## Brief Explanation
 
-The program scans a simulated CSV log and alerts on repeated failed logins, connections to several ports, or a transfer larger than the threshold.
+Analyzes ten simulated CSV events and produces the three alerts shown in the faculty answer.
 
 ## Extensive Explanation
 
-### Remember the flow
-
-**Count failures → collect distinct ports → compare transfer size.** These three signals map directly to the three requested threat types.
-
-### Walkthrough
-
-1. `csv.DictReader` gives each row named fields: `ip`, `event`, `port`, and `bytes`.
-2. `failed[ip]` counts `LOGIN_FAILED` rows. Three or more failures from one IP produce a brute-force alert.
-3. `ports[ip]` is a set, so connecting to the same port repeatedly counts once. Three or more *different* ports produce a port-scan alert.
-4. A `TRANSFER` row above 1,000,000 bytes produces a large-transfer alert immediately. Exactly 1,000,000 bytes does not exceed the threshold.
-5. The alerts are sorted before printing so the report order is predictable.
-
-### Bundled example
-
-| Example IP | Evidence | Alert |
-| --- | --- | --- |
-| `192.0.2.10` | Three failed logins | Brute-force login |
-| `198.51.100.20` | Three different destination ports | Port scan |
-| `203.0.113.30` | 1,500,000-byte transfer | Large transfer |
-
-### Limits and viva points
-
-- These addresses are documentation/example IPs. The CSV is simulated; no packets are captured.
-- The program counts the whole file rather than a time window. A real IDS should define a period, tune thresholds, handle noisy logs, and avoid repeated alerts.
-- Detection is a signal for investigation, not proof that an IP is malicious.
+- At the fourth LOGIN_FAILED event from an IP, emit one brute-force alert. Later failures do not duplicate it.
+- A PORT_SCAN event directly produces a port-scan alert.
+- A LARGE_TRANSFER above 10,000,000 bytes produces a data-exfiltration alert; equality does not trigger it.
+- The sample has six failures from 192.168.1.5, a scan from 192.168.1.7, and a 50 MB transfer from 192.168.1.100.
+- Alerts follow event order. This demonstration counts the entire file, without a time window.
 
 ## How to Operate/Run the Files
+
+From this question folder:
 
 ```sh
 python3 main.py
 ```
 
-Run from this folder. Edit `sample_log.csv` to experiment with thresholds and events. Keep the header `ip,event,port,bytes`.
+Expected: BRUTE FORCE, PORT SCAN, DATA EXFIL (50.0 MB), then `Total alerts: 3`. Another CSV can be passed as the first argument; retain header `ip,event,port,bytes`.

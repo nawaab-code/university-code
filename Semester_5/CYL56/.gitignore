@@ -1,3 +1,5 @@
 Part_A/*/main
 Part_A/*/app.log
 Part_A/*/safe_data/
+__pycache__/
+*.py[cod]

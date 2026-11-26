@@ -1,27 +1,36 @@
 import csv
 from collections import defaultdict
 from pathlib import Path
+import sys
 
-failed = defaultdict(int)
-ports = defaultdict(set)
-alerts = []
+BRUTE_THRESHOLD = 4
+TRANSFER_THRESHOLD = 10_000_000
 
-with Path(__file__).with_name("sample_log.csv").open(newline="") as file:
-    for row in csv.DictReader(file):
-        ip = row["ip"]
-        if row["event"] == "LOGIN_FAILED":
+
+def analyze_logs(entries):
+    failed = defaultdict(int)
+    alerts = []
+    for row in entries:
+        ip, event = row["ip"], row["event"]
+        if event == "LOGIN_FAILED":
             failed[ip] += 1
-        elif row["event"] == "CONNECT":
-            ports[ip].add(int(row["port"]))
-        elif row["event"] == "TRANSFER" and int(row["bytes"]) > 1_000_000:
-            alerts.append((ip, "large transfer"))
+            if failed[ip] == BRUTE_THRESHOLD:
+                alerts.append(f"[BRUTE FORCE] IP {ip} — {failed[ip]} failed logins")
+        elif event == "PORT_SCAN":
+            alerts.append(f"[PORT SCAN] IP {ip} — port scanning detected")
+        elif event == "LARGE_TRANSFER" and int(row["bytes"]) > TRANSFER_THRESHOLD:
+            alerts.append(f"[DATA EXFIL] IP {ip} — {int(row['bytes']) / 1e6:.1f} MB transferred")
+    return alerts
 
-for ip, count in failed.items():
-    if count >= 3:
-        alerts.append((ip, "brute-force login"))
-for ip, seen in ports.items():
-    if len(seen) >= 3:
-        alerts.append((ip, "port scan"))
 
-for ip, threat in sorted(alerts):
-    print(f"ALERT {ip}: {threat}")
+if __name__ == "__main__":
+    source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("sample_log.csv")
+    with source.open(newline="") as file:
+        entries = list(csv.DictReader(file))
+    alerts = analyze_logs(entries)
+    print("=== Intrusion Detection Log Analyzer ===")
+    print(f"Analyzing {len(entries)} log entries...")
+    print("SECURITY ALERTS:")
+    for alert in alerts:
+        print(alert)
+    print(f"Total alerts: {len(alerts)}")
