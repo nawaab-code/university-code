@@ -42,11 +42,11 @@ class FacultyPythonTests(unittest.TestCase):
 
     def test_dependency_range_boundaries(self):
         checker = load("Q2")
-        rule = ">=2.18.0,<=2.19.1"
         for value, expected in [("2.17.9", False), ("2.18", True),
                                 ("2.19.1", True), ("2.19.2", False)]:
-            self.assertEqual(checker.affected(checker.version(value), rule), expected)
-        self.assertFalse(checker.affected(checker.version("2.19.1"), "<2.19.1"))
+            vulnerable, safe = checker.check_deps({"requests": value})
+            self.assertEqual(bool(vulnerable), expected)
+            self.assertEqual(bool(safe), not expected)
         self.assertGreater(checker.version("2.10"), checker.version("2.9"))
 
     def test_password_strength_salts_and_verification(self):
@@ -63,15 +63,21 @@ class FacultyPythonTests(unittest.TestCase):
 
     def test_ids_thresholds_and_no_duplicate_brute_alerts(self):
         ids = load("Q4")
-        failure = {"ip": "192.0.2.1", "event": "LOGIN_FAILED"}
+        failure = ("192.0.2.1", "LOGIN_FAILED", 0)
         self.assertEqual(ids.analyze_logs([failure] * 3), [])
         self.assertEqual(len(ids.analyze_logs([failure] * 4)), 1)
         self.assertEqual(len(ids.analyze_logs([failure] * 8)), 1)
-        transfer = {"ip": "192.0.2.2", "event": "LARGE_TRANSFER", "bytes": "10000000"}
+        transfer = ("192.0.2.2", "LARGE_TRANSFER", 10_000_000)
         self.assertEqual(ids.analyze_logs([transfer]), [])
-        transfer["bytes"] = "10000001"
+        transfer = ("192.0.2.2", "LARGE_TRANSFER", 10_000_001)
         self.assertIn("DATA EXFIL", ids.analyze_logs([transfer])[0])
-        self.assertIn("PORT SCAN", ids.analyze_logs([{"ip": "192.0.2.3", "event": "PORT_SCAN"}])[0])
+        self.assertIn("PORT SCAN", ids.analyze_logs([("192.0.2.3", "PORT_SCAN", 0)])[0])
+
+    def test_risk_boundaries(self):
+        monitor = load("Q6")
+        for score, expected in [(0, "LOW"), (9, "LOW"), (10, "MEDIUM"),
+                                (19, "MEDIUM"), (20, "HIGH")]:
+            self.assertEqual(monitor.risk(score), expected)
 
     def test_scanner_rules_priority_and_line_numbers(self):
         scanner = load("Q5")

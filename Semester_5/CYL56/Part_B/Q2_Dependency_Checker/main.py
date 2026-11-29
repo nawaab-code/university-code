@@ -1,9 +1,14 @@
-import json
-from pathlib import Path
-import sys
-
-HERE = Path(__file__).parent
-PRIORITY = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+# Faculty teaching data: these ranges are not a live vulnerability database.
+PACKAGES = {"requests": "2.18.4", "pyyaml": "3.13", "numpy": "1.19.0",
+            "pillow": "7.0.0", "cryptography": "2.3.1", "boto3": "1.17.0"}
+# package: (minimum version, maximum version, CVE, severity, description)
+DATABASE = {
+    "requests": ("2.18.0", "2.19.1", "CVE-2018-18074", "HIGH", "Credential leak over redirect"),
+    "pyyaml": ("3.0.0", "5.3.0", "CVE-2020-1747", "CRITICAL", "Unsafe yaml.load()"),
+    "cryptography": ("2.0.0", "2.6.1", "CVE-2018-10903", "MEDIUM", "Finalize after exception"),
+    "pillow": ("5.0.0", "6.2.0", "CVE-2019-16865", "HIGH", "DoS via crafted image"),
+}
+ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
 
 def version(text):
@@ -11,40 +16,25 @@ def version(text):
     return parts + (0,) * (3 - len(parts))
 
 
-def affected(installed, rule):
-    for condition in rule.split(","):
-        if condition.startswith(">="):
-            if installed < version(condition[2:]):
-                return False
-        elif condition.startswith("<="):
-            if installed > version(condition[2:]):
-                return False
-        elif condition.startswith("<"):
-            if installed >= version(condition[1:]):
-                return False
-        else:
-            raise ValueError(f"unsupported range: {condition}")
-    return True
+def check_deps(packages):
+    vulnerable, safe = [], []
+    for name, installed in packages.items():
+        if name in DATABASE:
+            low, high, cve, severity, details = DATABASE[name]
+            if version(low) <= version(installed) <= version(high):
+                vulnerable.append((severity, name, installed, cve, details))
+                continue
+        safe.append((name, installed))
+    vulnerable.sort(key=lambda item: ORDER[item[0]])
+    return vulnerable, safe
 
 
-inventory = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "installed_packages.json"
-packages = json.loads(inventory.read_text())
-print("=== Dependency Vulnerability Checker ===")
-print(f"Scanning {len(packages)} packages...")
-database = json.loads((HERE / "vulnerabilities.json").read_text())
-findings, no_match = [], []
-for name, installed in packages.items():
-    matches = [item for item in database if item["package"] == name
-               and any(affected(version(installed), rule) for rule in item["ranges"])]
-    if matches:
-        findings.extend((item["severity"], name, installed, item) for item in matches)
-    else:
-        no_match.append(f"{name} {installed}")
-
-print(f"VULNERABLE ({len(findings)} found):")
-for severity, name, installed, item in sorted(findings, key=lambda row: PRIORITY[row[0]]):
-    print(f"[{severity}] {name} {installed}: {item['cve']} — {item['details']}")
-print(f"SAFE ({len(no_match)} packages; no match in this teaching database):")
-for package in no_match:
-    print(f"  [OK] {package}")
-print(f"Summary: {len(findings)} vulnerable, {len(no_match)} safe")
+if __name__ == "__main__":
+    vulnerable, safe = check_deps(PACKAGES)
+    print(f"Scanning {len(PACKAGES)} packages...")
+    for severity, name, installed, cve, details in vulnerable:
+        print(f"[{severity}] {name} {installed}: {cve} — {details}")
+    print("SAFE (no match in this teaching database):")
+    for name, installed in safe:
+        print(f"[OK] {name} {installed}")
+    print(f"Summary: {len(vulnerable)} vulnerable, {len(safe)} safe")

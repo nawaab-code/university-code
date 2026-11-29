@@ -6,17 +6,16 @@ Implement a Python tool that scans source code line-by-line using pattern matchi
 
 ## Brief Explanation
 
-Scans source text without executing it, reporting line numbers, source snippets, and severity.
+Checks each line of an inert source-code string against a short list of regex rules.
 
-## Extensive Explanation
+## How it works
 
-- eval/exec are CRITICAL; shell commands, pickle.load/loads, and hardcoded credentials are HIGH; HTTP URLs are MEDIUM; input() is LOW.
-- All patterns run against every line, so one line may produce several findings.
-- Results sort by severity, then line number. The default sample produces seven findings.
-- The faculty expected-output listing omits input(), although the supplied rules detect it; this version reports it consistently.
-- Regex can flag comments or miss equivalent code. This is a teaching scanner, not a full syntax/data-flow analyzer.
+- RULES contains severity, description, and pattern. SAMPLE contains the code to inspect; it is never executed.
+- eval/exec are CRITICAL; shell commands, pickle.load/loads, and hardcoded credentials are HIGH; HTTP is MEDIUM; input() is LOW.
+- Findings include the line number and source line and are sorted by severity, then line number.
+- The faculty output omits input(), but its rules detect it. This version reports all seven findings. Regex scanning can produce false positives and miss equivalent code.
 
-## How to Operate/Run the Files
+## Run
 
 From this question folder:
 
@@ -24,4 +23,4 @@ From this question folder:
 python3 main.py
 ```
 
-Run `python3 main.py` for the inert sample_source.txt fixture, or `python3 main.py /path/to/source.py` to scan another file.
+Expected: seven findings. Edit SAMPLE or call scan_code with another source string.

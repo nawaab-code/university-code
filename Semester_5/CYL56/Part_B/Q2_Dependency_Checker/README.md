@@ -6,17 +6,16 @@ Implement a Python tool that checks a project's installed package versions again
 
 ## Brief Explanation
 
-Compares six sample packages against the faculty teaching database and reports three vulnerable and three unmatched packages.
+Compares the six sample packages with the faculty teaching database using inclusive minimum/maximum versions.
 
-## Extensive Explanation
+## How it works
 
-- `installed_packages.json` and `vulnerabilities.json` reproduce the faculty Part B-2 sample.
-- Numeric tuples compare dotted versions; missing minor/patch components are padded with zeros. Supported range conditions are >=, <=, and <.
-- Findings are sorted CRITICAL, HIGH, MEDIUM, LOW. The sample flags pyyaml, requests, and cryptography in that order.
-- The SAFE section lists numpy, pillow, and boto3. SAFE means no match in this small teaching database, not proof of safety.
-- The supplied CVE descriptions and inclusive ranges are classroom fixtures, not independently verified advisory data. The comparator is not a complete PEP 440 implementation.
+- `version` converts dotted numbers to tuples, padding short versions: 3.13 becomes (3, 13, 0).
+- `check_deps` places each package in either the vulnerable or unmatched list, then sorts vulnerabilities by severity.
+- PACKAGES and DATABASE are defined at the top of main.py. They reproduce the faculty example and are not a live advisory feed.
+- SAFE means no match in this small teaching database, not proof of safety. Only simple numeric versions and one inclusive range per package are used.
 
-## How to Operate/Run the Files
+## Run
 
 From this question folder:
 
@@ -24,4 +23,4 @@ From this question folder:
 python3 main.py
 ```
 
-Expected summary: `3 vulnerable, 3 safe`. Supply a different JSON inventory with `python3 main.py installed_packages.json`.
+Expected: pyyaml (CRITICAL), requests (HIGH), cryptography (MEDIUM), and three unmatched packages. Edit PACKAGES to test other versions.

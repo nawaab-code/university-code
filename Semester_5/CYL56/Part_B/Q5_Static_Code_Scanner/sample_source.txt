@@ -1,8 +1,0 @@
-import os, pickle
-password = "classroom-example"
-SECRET = "example-not-real"
-command = input("Enter command: ")
-os.system(command)
-result = eval(user_input)
-endpoint = "http://example.invalid/api"
-result = pickle.load(open("data.pkl", "rb"))

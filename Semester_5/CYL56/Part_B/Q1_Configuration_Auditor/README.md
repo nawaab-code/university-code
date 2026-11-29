@@ -6,16 +6,15 @@ Implement a Python program that creates a sample configuration file containing c
 
 ## Brief Explanation
 
-Creates and audits a temporary sample config, or audits a supplied file, with severity labels and fixes.
+Creates a sample configuration, checks its settings and permissions, and prints findings in severity order.
 
-## Extensive Explanation
+## How it works
 
-- The sample uses mode 0644 with a fake password, debug=true, and ssl_enabled=false.
-- Plaintext credentials and world-writable permissions are CRITICAL; world-readable permissions and disabled SSL are HIGH; debug mode is MEDIUM.
-- Other group/other access is also flagged HIGH. Findings are sorted by severity and do not print secret values.
-- The flat key=value parser splits only at the first equals sign. The temporary sample is removed automatically.
+- `audit` reads each key=value line directly; no intermediate settings dictionary is needed.
+- Passwords and world-writable files are CRITICAL; group/other access and disabled SSL are HIGH; debug mode is MEDIUM.
+- Each finding includes a fix. The temporary sample is deleted automatically.
 
-## How to Operate/Run the Files
+## Run
 
 From this question folder:
 
@@ -23,4 +22,4 @@ From this question folder:
 python3 main.py
 ```
 
-Default sample: four findings ordered CRITICAL, HIGH, HIGH, MEDIUM. For another file: `python3 main.py /path/to/config.conf`.
+Expected: four findings. Edit the sample in main.py to try other settings.

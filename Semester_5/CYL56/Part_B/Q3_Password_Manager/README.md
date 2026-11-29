@@ -6,17 +6,16 @@ Develop a Python program that generates a cryptographically secure random passwo
 
 ## Brief Explanation
 
-Generates a secure random password, reports all five strength checks, salts and hashes it, and verifies two guesses.
+Generates a random password, prints five strength checks, hashes it with a random salt, and verifies two guesses.
 
-## Extensive Explanation
+## How it works
 
-- `secrets.choice` generates 14 characters and repeats until all strength checks pass.
-- Checks: length >= 8, uppercase, lowercase, digit, and a character from !@#$%.
-- A fresh token_hex(16) salt is prepended to the password before SHA-256. Verification uses hmac.compare_digest.
-- Output includes five PASS labels, score 5/5, a salt preview, correct=True, and wrong=False.
-- Passwords are printed for the exercise only. SHA-256 is required by the lab; actual password storage needs a password hashing scheme such as scrypt or PBKDF2.
+- `generate` picks one character from each required group, fills the remaining positions, and shuffles. It always produces all four character types without retrying.
+- `strength` checks length >= 8, uppercase, lowercase, digits, and !@#$%. The default generated length is 14.
+- `digest` hashes salt + password using SHA-256; hmac.compare_digest checks guesses against the stored digest.
+- Printing the password and using SHA-256 follow the classroom exercise. Real password storage needs a dedicated password hashing algorithm.
 
-## How to Operate/Run the Files
+## Run
 
 From this question folder:
 
@@ -24,4 +23,4 @@ From this question folder:
 python3 main.py
 ```
 
-Run twice: password and salt change, while the five checks pass and verification returns True then False.
+Expected: five PASS results, score 5/5, correct password True, wrong password False. Random values change each run.

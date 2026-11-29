@@ -6,17 +6,16 @@ Write a Python program that analyses network log entries and raises alerts for b
 
 ## Brief Explanation
 
-Analyzes ten simulated CSV events and produces the three alerts shown in the faculty answer.
+Checks ten sample events for repeated login failures, a port scan, and a large transfer.
 
-## Extensive Explanation
+## How it works
 
-- At the fourth LOGIN_FAILED event from an IP, emit one brute-force alert. Later failures do not duplicate it.
-- A PORT_SCAN event directly produces a port-scan alert.
-- A LARGE_TRANSFER above 10,000,000 bytes produces a data-exfiltration alert; equality does not trigger it.
-- The sample has six failures from 192.168.1.5, a scan from 192.168.1.7, and a 50 MB transfer from 192.168.1.100.
-- Alerts follow event order. This demonstration counts the entire file, without a time window.
+- EVENTS is a list of (IP, event, byte count) tuples. No CSV parser is required.
+- The fourth failed login from an IP triggers one brute-force alert; later failures do not repeat it.
+- PORT_SCAN triggers a scan alert. LARGE_TRANSFER triggers an alert only above 10,000,000 bytes.
+- The program processes the whole sample without a time window and prints alerts in event order.
 
-## How to Operate/Run the Files
+## Run
 
 From this question folder:
 
@@ -24,4 +23,4 @@ From this question folder:
 python3 main.py
 ```
 
-Expected: BRUTE FORCE, PORT SCAN, DATA EXFIL (50.0 MB), then `Total alerts: 3`. Another CSV can be passed as the first argument; retain header `ip,event,port,bytes`.
+Expected: three alerts, including a 50.0 MB transfer. Edit EVENTS to test other inputs.

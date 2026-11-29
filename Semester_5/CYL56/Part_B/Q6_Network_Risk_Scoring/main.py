@@ -1,13 +1,8 @@
-import csv
-from collections import defaultdict
-from pathlib import Path
-
+# Each row lists a host followed by its simulated events.
+EVENTS = """192.0.2.10 FAILED_LOGIN FAILED_LOGIN FAILED_LOGIN PORT_SCAN PORT_SCAN BLOCKED_CONNECTION
+198.51.100.20 FAILED_LOGIN PORT_SCAN BLOCKED_CONNECTION
+203.0.113.30 BLOCKED_CONNECTION"""
 WEIGHTS = {"FAILED_LOGIN": 3, "PORT_SCAN": 5, "BLOCKED_CONNECTION": 2}
-scores = defaultdict(int)
-
-with Path(__file__).with_name("sample_events.csv").open(newline="") as file:
-    for row in csv.DictReader(file):
-        scores[row["ip"]] += WEIGHTS[row["event"]]
 
 
 def risk(score):
@@ -18,8 +13,13 @@ def risk(score):
     return "LOW"
 
 
-ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
-for ip, score in ranked:
-    print(f"{ip}: score={score}, risk={risk(score)}")
+scores = {}
+for line in EVENTS.splitlines():
+    ip, *events = line.split()
+    scores[ip] = scores.get(ip, 0) + sum(WEIGHTS[event] for event in events)
+
+ranked = sorted(scores, key=lambda ip: (-scores[ip], ip))
+for ip in ranked:
+    print(f"{ip}: score={scores[ip]}, risk={risk(scores[ip])}")
 if ranked:
-    print(f"ALERT: most dangerous host is {ranked[0][0]}")
+    print(f"ALERT: most dangerous host is {ranked[0]}")

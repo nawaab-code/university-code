@@ -2,7 +2,7 @@
 
 Source: [CYL56 syllabus PDF](https://drive.google.com/file/d/192kYjEE5Vj98jPXpDQQBsrG1u2qC5Ml4/view?usp=drivesdk).
 
-Each question has its own folder, a `README.md` with the question, a brief explanation, an extensive explanation, and run instructions, plus working source and sample data where needed. Part A uses C++17; Part B uses Python 3 and only the standard library.
+Each question has its own folder, a `README.md` with the question, an explanation, and run instructions, plus working source. Part A uses C++17; Part B uses Python 3 and only the standard library. Each Part B experiment is a self-contained main.py with its sample data at the top or in the demonstration block; no extra data files or command-line arguments are needed.
 
 
 ## Part A — C++
@@ -25,7 +25,7 @@ Each question has its own folder, a `README.md` with the question, a brief expla
 
 ## Faculty reference alignment
 
-The supplied Google Drive folder `CYL56 - Defensive Lab/Faculty Answers` is the reference for Part A Q1-Q6 and Part B Q1-Q5. Implementations include the listed Part A extensions while keeping the syllabus age range 1-120. Part B Q6 retains the syllabus-based implementation because no faculty answer was supplied for it.
+The supplied Google Drive folder `CYL56 - Defensive Lab/Faculty Answers` is the reference for Part A Q1-Q6 and Part B Q1-Q5. Implementations include the listed Part A extensions while keeping the syllabus age range 1-120. Part B Q6 retains the syllabus-based scoring rules because no faculty answer was supplied for it.
 
 | Reference | Questions |
 | --- | --- |
