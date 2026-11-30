@@ -5,6 +5,8 @@ Source: [CYL56 syllabus PDF](https://drive.google.com/file/d/192kYjEE5Vj98jPXpDQ
 Each question has its own folder, a `README.md` with the question, an explanation, and run instructions, plus working source. Part A uses C++17; Part B uses Python 3 and only the standard library. Each Part B experiment is a self-contained main.py with its sample data at the top or in the demonstration block; no extra data files or command-line arguments are needed.
 
 
+Part B Q1 creates or overwrites `app.conf` in the current working directory and leaves it available for inspection.
+
 ## Part A — C++
 
 1. [Input validation](Part_A/Q1_Input_Validation/README.md)

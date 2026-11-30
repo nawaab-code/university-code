@@ -98,8 +98,9 @@ class FacultyPythonTests(unittest.TestCase):
         for question, snippets in expected.items():
             path = next((ROOT / "Part_B").glob(f"{question}_*/main.py"))
             with self.subTest(question=question):
-                output = subprocess.run([sys.executable, str(path)], check=True,
-                                        capture_output=True, text=True).stdout
+                with tempfile.TemporaryDirectory() as folder:
+                    output = subprocess.run([sys.executable, str(path)], check=True,
+                                            cwd=folder, capture_output=True, text=True).stdout
                 for snippet in snippets:
                     self.assertIn(snippet, output)
 
