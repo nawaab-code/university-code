@@ -9,18 +9,17 @@ Implement a Python program that creates a sample configuration file containing c
 The program creates `app.conf`, checks its permissions and settings, and prints each problem with its severity and suggested fix. It reports problems; it does not fix them.
 
 ```text
-Create sample -> Check permissions and settings -> Sort findings -> Print report
+Create sample -> Check permissions and settings -> Print report
 ```
 
 The sample contains a plaintext password, enabled debug mode, and disabled SSL. Its `644` permissions also allow group and others to read it, producing four findings in total.
 
 ## Component-by-component explanation
 
-### 1. Imports and priorities
+### 1. Imports
 
 - `import os` provides file metadata and permission operations.
 - `import stat` provides named permission constants.
-- `ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}` defines the sorting order. Smaller numbers appear first.
 
 ### 2. Start the audit
 
@@ -77,33 +76,35 @@ For example, ` DEBUG = TRUE ` becomes key `debug` and value `true`.
 
 Each `if` checks one row and appends a finding. In the secret check, `and value` means the string must be nonempty. The f-string `f"plaintext {key} on line {number}"` inserts the key and line number without printing the secret itself.
 
-### 6. Sort and return
+### 6. Return findings
 
 ```python
-    issues.sort(key=lambda issue: ORDER[issue[0]])
     return issues
 ```
 
-`issue[0]` is the severity. The small function `lambda issue: ORDER[issue[0]]` supplies its numeric sorting priority. `sort()` rearranges the list as CRITICAL, HIGH, then MEDIUM; equal priorities retain their original order. `return` sends the list back to the caller.
+Returns the findings in detection order: permission checks first, then settings in file order. Sorting has been removed for this simplified lab version, so it no longer satisfies the original question's priority-sorting requirement.
 
 ### 7. Create the sample and display results
 
 ```python
-if __name__ == "__main__":
-    path = "app.conf"
-    with open(path, "w") as file:
-        file.write("password=example\ndebug=true\nssl_enabled=false\n")
-    os.chmod(path, 0o644)
-    issues = audit(path)
-    print(f"Found {len(issues)} issue(s):")
-    for severity, problem, fix in issues:
-        print(f"[{severity}] {problem} — Fix: {fix}")
+path = "app.conf"
+# Sample setup: you may create this file manually and omit this write block.
+with open(path, "w") as file:
+    file.write("password=example\ndebug=true\nssl_enabled=false\n")
+# Optional sample setup, retained from faculty code; auditing only reads permissions.
+os.chmod(path, 0o644)
+issues = audit(path)
+print(f"Found {len(issues)} issue(s):")
+for severity, problem, fix in issues:
+    print(f"[{severity}] {problem} — Fix: {fix}")
 ```
 
-- The `__name__` check runs the demonstration when executed directly, not when imported.
-- `open(path, "w")` creates or overwrites `app.conf` in the current working directory. `write()` saves the settings; `\n` starts a new line.
-- `os.chmod()` sets permissions. `0o` indicates octal notation. Read = 4, write = 2, execute = 1; therefore `644` gives the owner read/write and group/others read-only access.
-- `audit(path)` returns the sorted findings; `len(issues)` counts them.
+- This block runs directly, including when the module is imported; no main guard is used for this lab script.
+- You can create `app.conf` manually. The write block is retained to make the sample self-contained; remove it if you want to audit your own file without overwriting it.
+- `open(path, "w")` creates or overwrites the file. `write()` saves the settings; `\n` starts a new line.
+- `os.chmod()` is optional sample setup from the faculty code. It makes the permission finding reproducible; removing it means the audit checks whatever permissions the file already has.
+- `0o` indicates octal notation. Read = 4, write = 2, execute = 1; `644` gives the owner read/write and group/others read-only access.
+- `audit(path)` returns the findings; `len(issues)` counts them.
 - The loop unpacks each tuple into three variables. The final f-string inserts them into the printed message.
 
 ## Run and expected output
@@ -118,10 +119,10 @@ Each run overwrites the demonstration file `app.conf` and leaves it available fo
 
 ```text
 Found 4 issue(s):
-[CRITICAL] plaintext password on line 1 — Fix: Use a secret manager.
 [HIGH] file has group/other access — Fix: Use chmod 600.
-[HIGH] SSL disabled — Fix: Enable TLS.
+[CRITICAL] plaintext password on line 1 — Fix: Use a secret manager.
 [MEDIUM] debug enabled — Fix: Set debug=false.
+[HIGH] SSL disabled — Fix: Enable TLS.
 ```
 
 The sample triggers no world-writable finding because `644` does not give others write access.

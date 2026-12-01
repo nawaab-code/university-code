@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,18 +17,21 @@ def load(folder):
     path = next((ROOT / "Part_B").glob(f"{folder}_*/main.py"))
     spec = importlib.util.spec_from_file_location(folder, path)
     module = importlib.util.module_from_spec(spec)
-    with contextlib.redirect_stdout(io.StringIO()):
+    with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+        original_directory = Path.cwd()
         original = sys.argv
         try:
+            os.chdir(folder)
             sys.argv = [str(path)]
             spec.loader.exec_module(module)
         finally:
             sys.argv = original
+            os.chdir(original_directory)
     return module
 
 
 class FacultyPythonTests(unittest.TestCase):
-    def test_config_permissions_and_priority(self):
+    def test_config_permissions_and_detection_order(self):
         auditor = load("Q1")
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "app.conf"
@@ -35,7 +39,7 @@ class FacultyPythonTests(unittest.TestCase):
             path.chmod(0o666)
             issues = auditor.audit(path)
             self.assertEqual([x[0] for x in issues],
-                             ["CRITICAL", "CRITICAL", "HIGH", "HIGH", "MEDIUM"])
+                             ["CRITICAL", "HIGH", "CRITICAL", "MEDIUM", "HIGH"])
             path.write_text("password=\ndebug=false\nssl_enabled=true\n")
             path.chmod(0o600)
             self.assertEqual(auditor.audit(path), [])

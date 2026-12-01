@@ -1,9 +1,6 @@
 import os
 import stat
 
-ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
-
-
 def audit(path):
     issues = []
     mode = os.stat(path).st_mode
@@ -24,16 +21,16 @@ def audit(path):
                 issues.append(("MEDIUM", "debug enabled", "Set debug=false."))
             if key == "ssl_enabled" and value in ("false", "0", "no"):
                 issues.append(("HIGH", "SSL disabled", "Enable TLS."))
-    issues.sort(key=lambda issue: ORDER[issue[0]])
     return issues
 
 
-if __name__ == "__main__":
-    path = "app.conf"
-    with open(path, "w") as file:
-        file.write("password=example\ndebug=true\nssl_enabled=false\n")
-    os.chmod(path, 0o644)
-    issues = audit(path)
-    print(f"Found {len(issues)} issue(s):")
-    for severity, problem, fix in issues:
-        print(f"[{severity}] {problem} — Fix: {fix}")
+path = "app.conf"
+# Sample setup: you may create this file manually and omit this write block.
+with open(path, "w") as file:
+    file.write("password=example\ndebug=true\nssl_enabled=false\n")
+# Optional sample setup, retained from faculty code; auditing only reads permissions.
+os.chmod(path, 0o644)
+issues = audit(path)
+print(f"Found {len(issues)} issue(s):")
+for severity, problem, fix in issues:
+    print(f"[{severity}] {problem} — Fix: {fix}")
