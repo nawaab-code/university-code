@@ -26,13 +26,12 @@ def analyze_logs(entries):
         elif event == "PORT_SCAN":
             alerts.append(f"[PORT SCAN] IP {ip} — port scanning detected")
         elif event == "LARGE_TRANSFER" and size > 10_000_000:
-            alerts.append(f"[DATA EXFIL] IP {ip} — {size / 1e6:.1f} MB transferred")
+            alerts.append(f"[DATA EXFIL] IP {ip} — {size} bytes transferred")
     return alerts
 
 
-if __name__ == "__main__":
-    alerts = analyze_logs(EVENTS)
-    print(f"Analyzing {len(EVENTS)} log entries...")
-    for alert in alerts:
-        print(alert)
-    print(f"Total alerts: {len(alerts)}")
+alerts = analyze_logs(EVENTS)
+print(f"Analyzing {len(EVENTS)} log entries...")
+for alert in alerts:
+    print(alert)
+print(f"Total alerts: {len(alerts)}")

@@ -95,7 +95,7 @@ class FacultyPythonTests(unittest.TestCase):
             "Q1": ["Found 4 issue(s):", "[MEDIUM] debug enabled"],
             "Q2": ["Scanning 6 packages", "Summary: 3 vulnerable, 3 safe"],
             "Q3": ["Score: 5/5", "correct password: True", "wrong password: False"],
-            "Q4": ["Analyzing 10 log entries", "50.0 MB transferred", "Total alerts: 3"],
+            "Q4": ["Analyzing 10 log entries", "50000000 bytes transferred", "Total alerts: 3"],
             "Q5": ["Found 7 issue(s):", "[CRITICAL]", "[LOW]"],
             "Q6": ["score=21, risk=HIGH", "score=10, risk=MEDIUM", "score=2, risk=LOW"],
         }

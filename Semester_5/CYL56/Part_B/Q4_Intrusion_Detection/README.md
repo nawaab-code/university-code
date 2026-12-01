@@ -23,4 +23,4 @@ From this question folder:
 python3 main.py
 ```
 
-Expected: three alerts, including a 50.0 MB transfer. Edit EVENTS to test other inputs.
+Expected: three alerts, including a 50000000-byte transfer. Edit EVENTS to test other inputs.
