@@ -10,7 +10,8 @@ Adds event weights per host, ranks the hosts, and labels their risk.
 
 ## How it works
 
-- Each line in EVENTS contains an IP followed by its simulated event names.
+- Like Question 4, EVENTS is a list of tuples with one simulated event per row: `(source_ip, event_name)`. This question does not need the transferred-bytes field used in Question 4.
+- The loop unpacks each tuple into `ip` and `event`, then adds `WEIGHTS[event]` to that IP's running score. `scores.get(ip, 0)` starts a newly encountered IP at zero.
 - Weights: failed login 3, port scan 5, blocked connection 2. Scores accumulate for each IP.
 - `risk` returns HIGH at 20+, MEDIUM at 10-19, and LOW below 10. The highest score appears first.
 
